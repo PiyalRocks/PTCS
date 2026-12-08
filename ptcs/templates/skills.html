@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block body %}
+{% set admin = current_user.role=='admin' %}
+<h3>Skills &amp; learning tips</h3>
+<p class="text-muted">The tip is shown to parents and teachers when a child's latest score in that skill is below 60. Editing a tip changes it for <b>all classes</b>.
+{% if not admin %} Teachers can edit tips; the admin adds, renames and deletes skills.{% endif %}</p>
+{% if admin %}<div class="card card-body mb-4"><h5>Add a skill</h5>
+<form method="post" action="/skills/add" class="row g-2">
+<div class="col-md-3"><input class="form-control" name="name" placeholder="Skill name (e.g. Art)" maxlength="60" required></div>
+<div class="col-md-7"><textarea class="form-control" name="tip" rows="2" maxlength="500" placeholder="Learning tip for parents (optional)"></textarea></div>
+<div class="col-md-2"><button class="btn btn-primary w-100">Add skill</button></div></form></div>{% endif %}
+{% for k in skills %}<div class="card card-body mb-3"><form method="post" action="/skills/{{k.id}}/save" class="row g-2">
+<div class="col-md-3">{% if admin %}<input class="form-control" name="name" value="{{k.name}}" maxlength="60" required>{% else %}<b>{{k.name}}</b>{% endif %}
+  <div class="small text-muted mt-1">Used in {{used.get(k.id,0)}} assessment(s)</div></div>
+<div class="col-md-7"><textarea class="form-control" name="tip" rows="2" maxlength="500" placeholder="No tip yet: the generic tip is shown">{{k.tip or ''}}</textarea></div>
+<div class="col-md-2 d-flex gap-2 align-items-start"><button class="btn btn-primary">Save</button>
+{% if admin %}<button class="btn btn-outline-danger" formaction="/skills/{{k.id}}/delete" formnovalidate {{'disabled' if used.get(k.id,0)}}
+ title="{{ 'Used in assessments: cannot delete' if used.get(k.id,0) else 'Delete skill' }}" onclick="return confirm('Delete this skill?')">Delete</button>{% endif %}</div>
+</form></div>{% else %}<p class="text-muted">No skills yet.</p>{% endfor %}
+{% endblock %}

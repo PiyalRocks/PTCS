@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block body %}
+<h3>{{s.name}} <small class="text-muted">{{s.classroom.name if s.classroom}}</small></h3>
+<div class="row g-3 mb-3">
+<div class="col-md-4"><div class="card card-body"><h6>Weekly summary</h6>Present {{summary.present}} of {{summary.days}} days<br>{{summary.assessments}} new assessments<br>{{summary.done}} activities completed</div></div>
+<div class="col-md-8"><div class="card card-body"><h6>Skills needing practice</h6>
+{% for g in gaps %}<div class="mb-2"><b>{{g.skill}}</b> (latest score {{g.score}}) — {{g.tip}}</div>{% else %}<span class="text-success">No skill gaps right now.</span>{% endfor %}</div></div></div>
+<div class="card card-body mb-3 flex-row align-items-center justify-content-between flex-wrap gap-2"><div><h5 class="mb-1">Progress report</h5>
+<span class="text-muted small">Skill-wise trends, charts, attendance, results and teacher notes. You can print it or save it as PDF.</span></div>
+<a class="btn btn-primary" href="/child/{{s.id}}/report"><i data-lucide="file-text"></i> Open full report</a></div>
+<div class="row g-3"><div class="col-md-5"><div class="card card-body h-100"><h5>Attendance (last 30 days)</h5>
+<div class="mb-2 small"><span class="pill ok">Present {{att_stats.Present}}</span> <span class="pill warn">Late {{att_stats.Late}}</span> <span class="pill info">Absent {{att_stats.Absent}}</span> <b class="ms-2">{{att_stats.rate}}% present</b></div>
+<div class="bar mb-2"><i style="width:{{att_stats.rate}}%"></i></div>
+<div style="max-height:380px;overflow-y:auto" class="pe-1">
+{% for a in att %}<div class="d-flex justify-content-between align-items-center py-2 border-bottom"><span>{{a.day.strftime('%a, %d %b %Y')}}</span><span class="pill {{'ok' if a.status=='Present' else 'warn' if a.status=='Late' else 'info'}}">{{a.status}}</span></div>{% else %}<span class="text-muted">No records.</span>{% endfor %}</div></div></div>
+<div class="col-md-7"><div class="card card-body"><h5>Homework and activities</h5>
+{% for a in acts %}{% set f=fbs.get(a.id) %}<div class="border rounded p-2 mb-2"><b>{{a.title}}</b> <small class="text-muted">due {{a.due or '—'}}</small><div>{{a.description}}</div>
+{% if current_user.role=='parent' %}<form method="post" action="/child/{{s.id}}/feedback/{{a.id}}" class="mt-2"><label><input type="checkbox" name="done" {{'checked' if f and f.done}}> Completed</label>
+<input class="form-control my-1" name="comment" value="{{f.comment if f else ''}}" placeholder="How did it go?"><button class="btn btn-sm btn-primary">Send feedback</button></form>
+{% elif f %}<div class="small">Parent: {{'Done' if f.done else 'Not done'}} — {{f.comment}}</div>{% endif %}
+{% if f and f.teacher_reply %}<div class="alert alert-info py-1 mt-2 mb-0">Teacher: {{f.teacher_reply}}</div>{% endif %}</div>
+{% else %}<span class="text-muted">No activities assigned.</span>{% endfor %}</div>
+<div class="card card-body mt-3"><h5>Exam results</h5>
+{% for r in results %}<div class="d-flex justify-content-between align-items-center py-2 border-bottom"><span>{{r.exam.title}}</span><b>{{r.marks}}</b></div>{% else %}<span class="text-muted">No published results.</span>{% endfor %}</div></div></div>{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% block body %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3 no-print">
+  <a class="btn btn-outline-secondary" href="/child/{{s.id}}"><i data-lucide="arrow-left"></i> Back</a>
+  <form method="get" class="d-flex flex-wrap gap-2">
+    <select name="period" class="form-select w-auto">{% for v,l in [('7','Last 7 days'),('30','Last 30 days'),('90','Last 90 days'),('all','All time')] %}<option value="{{v}}" {{'selected' if period==v}}>{{l}}</option>{% endfor %}</select>
+    <select name="skill" class="form-select w-auto"><option value="">All skills</option>{% for k in skills %}<option value="{{k.id}}" {{'selected' if skill_id==k.id}}>{{k.name}}</option>{% endfor %}</select>
+    <button class="btn btn-outline-primary">Apply</button>
+    <button type="button" class="btn btn-primary" onclick="window.print()"><i data-lucide="printer"></i> Print / Save PDF</button>
+  </form>
+</div>
+
+<div class="card rep-head mb-3">
+  <div class="d-flex flex-wrap justify-content-between gap-3">
+    <div><div class="text-muted small"><i data-lucide="graduation-cap"></i> EduNest · Learning Progress Report</div>
+      <h2 class="mb-1">{{s.name}}</h2>
+      <div class="text-muted">{{s.classroom.name ~ ' ' ~ s.classroom.section if s.classroom}}{% if s.classroom and s.classroom.teacher %} · Teacher: {{s.classroom.teacher.name}}{% endif %}</div></div>
+    <div class="text-md-end text-muted small">Period: <b class="text-dark">{{ start.strftime('%d %b %Y') ~ ' – ' ~ today.strftime('%d %b %Y') if start else 'All time (to ' ~ today.strftime('%d %b %Y') ~ ')' }}</b><br>Generated: {{today.strftime('%d %b %Y')}}</div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3"><div class="card stat h-100"><span class="ico t1"><i data-lucide="trending-up"></i></span><div><div class="lbl">Current level</div>
+    <div class="val">{{ overall if overall is not none else '—' }}<small class="fs-6 text-muted">/100</small></div><div class="hint">{{ band(overall) if overall is not none else 'No assessments' }}</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat h-100"><span class="ico t2"><i data-lucide="chart-line"></i></span><div><div class="lbl">Improvement</div>
+    <div class="val">{{ ('%+d'|format(improve)) if improve is not none else '—' }}</div><div class="hint">first vs latest score</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat h-100"><span class="ico t3"><i data-lucide="calendar-check"></i></span><div><div class="lbl">Attendance</div>
+    <div class="val">{{att.rate}}%</div><div class="hint">{{att.Present}} present of {{att.total}} school days</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat h-100"><span class="ico t4"><i data-lucide="book-open"></i></span><div><div class="lbl">Activities done</div>
+    <div class="val">{{done}}<small class="fs-6 text-muted">/{{acts|length}}</small></div><div class="hint">homework and activities</div></div></div></div>
+</div>
+
+{% if highlights %}<div class="row g-3 mb-3">{% for lbl,txt,tone in highlights %}<div class="col-md-4"><div class="chip"><span class="pill {{tone}}">{{lbl}}</span><b>{{txt}}</b></div></div>{% endfor %}</div>{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card p-3 h-100"><div class="card-title-row"><h5><i data-lucide="chart-line"></i>Skill progress over time</h5></div>
+    {% if chart.sets %}<div style="height:280px"><canvas id="lineChart"></canvas></div>{% else %}<p class="text-muted mb-0">No assessments in this period.</p>{% endif %}</div></div>
+  <div class="col-lg-5"><div class="card p-3 h-100"><div class="card-title-row"><h5><i data-lucide="activity"></i>Skill balance (latest)</h5></div>
+    {% if chart.radar|length >= 3 %}<div style="height:280px"><canvas id="radarChart"></canvas></div>{% else %}<p class="text-muted mb-0">Needs at least 3 assessed skills.</p>{% endif %}</div></div>
+</div>
+
+<div class="card p-3 mb-3"><div class="card-title-row"><h5><i data-lucide="clipboard-check"></i>Skill-by-skill summary</h5><small class="text-muted">Below 60 = needs practice</small></div>
+<div class="table-responsive"><table class="table align-middle mb-0"><tr><th>Skill</th><th>Latest</th><th style="width:30%">Level</th><th>Average</th><th>Change</th><th>Status</th></tr>
+{% for t in table %}<tr><td><b>{{t.skill}}</b></td>
+{% if t.n %}<td>{{t.last}}</td><td><div class="progress"><div class="progress-bar {{'bg-danger' if t.gap}}" style="width:{{t.last}}%"></div></div></td><td>{{t.avg}}</td>
+<td><span class="delta {{'up' if t.change>0 else 'down' if t.change<0 else 'flat'}}">{{ '▲' if t.change>0 else '▼' if t.change<0 else '●' }} {{'%+d'|format(t.change)}}</span></td>
+<td><span class="pill {{'warn' if t.gap else 'ok'}}">{{t.band}}</span></td>
+{% else %}<td colspan="5" class="text-muted">No assessment in this period</td>{% endif %}</tr>{% endfor %}</table></div></div>
+
+<div class="card p-3 mb-3"><div class="card-title-row"><h5><i data-lucide="zap"></i>Learning suggestions</h5></div>
+{% for g in gaps %}<div class="row-item"><span class="ico"><i data-lucide="book-open"></i></span><div><b>{{g.skill}}</b> <span class="pill warn">{{g.score}}</span><br><span class="text-muted">{{g.tip}}</span></div></div>
+{% else %}<p class="text-success mb-0">No skill gaps right now. Keep up the good work!</p>{% endfor %}</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-5"><div class="card p-3 h-100"><div class="card-title-row"><h5><i data-lucide="calendar-check"></i>Attendance</h5></div>
+    <div class="mb-2"><span class="pill ok">Present {{att.Present}}</span> <span class="pill warn">Late {{att.Late}}</span> <span class="pill info">Absent {{att.Absent}}</span></div>
+    <div class="bar mb-2"><i style="width:{{att.rate}}%"></i></div><small class="text-muted">{{att.rate}}% present. Weekends are not counted.</small>
+    <h6 class="mt-4">Exam results</h6>
+    {% for r in results %}<div class="row-item"><span class="ico"><i data-lucide="file-check"></i></span><div class="flex-grow-1">{{r.exam.title}}</div><b>{{r.marks}}</b></div>{% else %}<p class="text-muted mb-0">No published results.</p>{% endfor %}</div></div>
+  <div class="col-lg-7"><div class="card p-3 h-100"><div class="card-title-row"><h5><i data-lucide="book-open"></i>Homework and activities</h5></div>
+    {% for a in acts %}{% set f=fbs.get(a.id) %}<div class="row-item align-items-start"><div class="flex-grow-1"><b>{{a.title}}</b> <small class="text-muted">due {{a.due or '—'}}</small>
+      {% if f and f.comment %}<div class="small">Parent: {{f.comment}}</div>{% endif %}{% if f and f.teacher_reply %}<div class="small text-primary">Teacher: {{f.teacher_reply}}</div>{% endif %}</div>
+      <span class="pill {{'ok' if f and f.done else 'warn'}}">{{'Done' if f and f.done else 'Pending'}}</span></div>{% else %}<p class="text-muted mb-0">No activities.</p>{% endfor %}</div></div>
+</div>
+
+<div class="card p-3 mb-4"><div class="card-title-row"><h5><i data-lucide="message-circle"></i>Teacher observations</h5></div>
+{% for n in notes %}<div class="row-item"><span class="pill info">{{n.skill.name}} · {{n.score}}</span><div class="flex-grow-1">{{n.note}}</div><small class="text-muted">{{n.day.strftime('%d %b')}}</small></div>{% else %}<p class="text-muted mb-0">No notes in this period.</p>{% endfor %}</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const C = {{ chart|tojson }}, colors = ['#6F90AF','#303655','#84A7BA','#D9A05B'];
+const lc = document.getElementById('lineChart');
+if (lc) new Chart(lc, {type:'line', data:{labels:C.labels, datasets:C.sets.map((s,i)=>({label:s.label,data:s.data,borderColor:colors[i%4],backgroundColor:colors[i%4],tension:.3,spanGaps:true,pointRadius:4}))},
+  options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{min:0,max:100,grid:{color:'#E6ECEE'}},x:{grid:{display:false}}}}});
+const rc = document.getElementById('radarChart');
+if (rc) new Chart(rc, {type:'radar', data:{labels:C.radar_labels, datasets:[{data:C.radar,borderColor:'#6F90AF',backgroundColor:'rgba(111,144,175,.25)',pointBackgroundColor:'#303655'}]},
+  options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{r:{min:0,max:100,ticks:{stepSize:25}}}}});
+</script>{% endblock %}

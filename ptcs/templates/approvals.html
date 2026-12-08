@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<h3>{{ 'Approval requests' if current_user.role=='teacher' else 'My requests' }}</h3>
+<p class="text-muted small">An approval lets the admin do one teacher action once. After it is used, the admin must ask again.</p>
+<table class="table table-sm align-middle bg-white"><tr><th>Date</th>{% if current_user.role=='teacher' %}<th>Admin</th>{% endif %}<th>Class</th><th>Action</th><th>For</th><th>Reason</th><th>Status</th>{% if current_user.role=='teacher' %}<th></th>{% endif %}</tr>
+{% for r in items %}<tr><td>{{r.created.strftime('%d %b %H:%M')}}</td>{% if current_user.role=='teacher' %}<td>{{r.admin.name}}</td>{% endif %}
+<td>{{r.classroom.name}} {{r.classroom.section}}</td><td>{{labels[r.action]}}</td><td>{{r.student.name if r.student else 'Any student / whole class'}}</td><td>{{r.note}}</td>
+<td><span class="badge bg-{{ {'pending':'warning text-dark','approved':'success','denied':'danger','used':'secondary'}[r.status] }}">{{r.status}}</span></td>
+{% if current_user.role=='teacher' %}<td>{% if r.status=='pending' %}<form method="post" class="d-flex gap-1">
+<button class="btn btn-sm btn-success" formaction="/approvals/{{r.id}}/approve">Approve</button>
+<button class="btn btn-sm btn-outline-danger" formaction="/approvals/{{r.id}}/deny">Deny</button></form>{% endif %}</td>{% endif %}</tr>
+{% else %}<tr><td colspan="8" class="text-muted">No requests yet.</td></tr>{% endfor %}</table>{% endblock %}
